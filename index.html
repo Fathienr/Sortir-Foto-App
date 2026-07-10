@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Sortir Foto App by Fathi Nurfaizi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-box">
+        <img src="logo.png" alt="Logo" class="logo-img">
+      </div>
+      <div>
+        <div class="header-title">Sortir Foto App</div>
+        <div class="header-subtitle" id="subtitle">Organize Thousands of Photos Easily</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="icon-btn" title="Bantuan" onclick="alert('Lihat README.md untuk panduan lengkap pemakaian.')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 1 1 5.83 1c0 2-3 2-3 4"/><line x1="12" y1="17" x2="12" y2="17"/></svg>
+      </div>
+      <div class="status-pill" id="statusPill"><span class="status-dot"></span> Siap digunakan</div>
+    </div>
+  </div>
+
+  <!-- FOLDER -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="muted-icon"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+      1. Pilih Folder
+    </div>
+    <div class="folder-box">
+      <div class="folder-row">
+        <div class="folder-label">Folder Sumber (foto asli):</div>
+        <input type="text" id="folderSumber" readonly placeholder="Belum dipilih">
+        <button class="btn" onclick="pilihFolder('sumber')">Pilih...</button>
+      </div>
+      <div class="folder-row">
+        <div class="folder-label">Folder Tujuan (hasil sortir):</div>
+        <input type="text" id="folderTujuan" readonly placeholder="Belum dipilih">
+        <button class="btn" onclick="pilihFolder('tujuan')">Pilih...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAFTAR SISWA -->
+  <div class="card card-tabel">
+    <div class="card-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="muted-icon"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      2. Daftar Siswa
+    </div>
+    <div class="pillow-warning" id="pillowWarning" style="display:none;">
+      ⚠ Modul <strong>Pillow</strong> belum terinstall di komputer ini, jadi thumbnail preview foto tidak akan muncul.
+      Jalankan <code>pip install pillow</code> lalu buka ulang aplikasi.
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-accent" onclick="importCsv()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import dari CSV
+      </button>
+      <button class="btn" onclick="bukaModalTambah()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        Tambah Manual
+      </button>
+      <button class="btn" onclick="hapusTerpilih()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        Hapus Terpilih
+      </button>
+      <button class="btn" onclick="simpanCsv()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Simpan sebagai CSV
+      </button>
+      <div class="spacer"></div>
+      <button class="btn btn-accent" onclick="cekKecocokan()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Cek Kecocokan &amp; Preview Foto
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th><input type="checkbox" id="selectAllCheck" onclick="toggleSelectAll(this)"> NAMA</th><th>MODE</th><th>INPUT</th><th>STATUS</th><th></th></tr>
+        </thead>
+        <tbody id="tabelBody">
+          <tr class="empty-row"><td colspan="5">Belum ada siswa. Import CSV atau klik "Tambah Manual".</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PROSES -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="muted-icon"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      3. Proses
+    </div>
+    <div class="petugas-row">
+      <div class="petugas-field">
+        <label>Nama Petugas Sortir</label>
+        <select id="pNamaPetugas">
+          <option value="">-- Pilih Petugas --</option>
+        </select>
+      </div>
+      <div class="petugas-field petugas-field-pin">
+        <label>PIN</label>
+        <input type="password" id="pPinPetugas" placeholder="PIN (6 digit)" maxlength="6" inputmode="numeric" oninput="filterPinInput()">
+      </div>
+      <div class="petugas-hint">Wajib diisi.</div>
+    </div>
+    <div class="proses-row">
+      <div class="radio-group">
+        <label><input type="radio" name="aksi" value="copy" checked> Copy (file asli tetap ada)</label>
+        <label><input type="radio" name="aksi" value="move"> Move (file dipindah)</label>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-pct" id="progressPct">0%</div>
+      </div>
+      <button class="btn btn-primary" onclick="prosesSekarang()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        PROSES SEKARANG
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="app-footer">
+    <div class="footer-title">Sortir Foto App</div>
+    <div class="footer-version">v1.0.0</div>
+    <div class="footer-copy">Developed by Fathi Nurfaizi</div>
+  </div>
+
+</div>
+
+<!-- MODAL TAMBAH MANUAL -->
+<div class="modal-overlay" id="modalTambah">
+  <div class="modal">
+    <h3 id="modalTambahTitle">Tambah Siswa</h3>
+    <label>Nama siswa</label>
+    <input type="text" id="mNama" placeholder="Contoh: Budi Santoso">
+    <label>Mode</label>
+    <select id="mMode">
+      <option value="range">Range (dari kode awal sampai kode akhir)</option>
+      <option value="list">List (beberapa kode dipisah koma)</option>
+    </select>
+    <label>Kamera &amp; Kode Foto</label>
+    <div class="kamera-kode-group">
+      <select id="mKamera">
+        <option value="">Kamera</option>
+        <option value="Z4DA">Z4DA</option>
+        <option value="ZADA">ZADA</option>
+        <option value="ZZDA">ZZDA</option>
+      </select>
+      <input type="text" id="mKode" inputmode="numeric" placeholder="0004" oninput="filterKodeInput()">
+    </div>
+    <div class="field-note">Kode hanya angka, maksimal 4 digit. Untuk beberapa foto pisahkan dengan koma, contoh: 0004,0012</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="tutupModalTambah()">Batal</button>
+      <button class="btn btn-primary" id="btnSimpanManual" onclick="simpanTambahManual()">Tambah</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL KONFIRMASI PROSES -->
+<div class="modal-overlay" id="modalKonfirmasi">
+  <div class="modal modal-confirm">
+    <button class="modal-close" onclick="tutupModalKonfirmasi(false)" aria-label="Tutup">&times;</button>
+    <div class="confirm-icon-wrap">
+      <div class="confirm-icon">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3b5bdb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 3l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+          <path d="M7 21l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+        </svg>
+      </div>
+    </div>
+    <h3 class="confirm-title" id="confirmTitle">Proses siswa?</h3>
+    <div class="confirm-info">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      <span id="confirmInfoText">File foto akan diproses sesuai daftar siswa.</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="tutupModalKonfirmasi(false)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        Batal
+      </button>
+      <button class="btn btn-primary" onclick="tutupModalKonfirmasi(true)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Ya, Proses Sekarang
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PREVIEW THUMBNAIL -->
+<div class="modal-overlay" id="modalPreview">
+  <div class="modal modal-preview">
+    <button class="modal-close" onclick="tutupModalPreview()" aria-label="Tutup">&times;</button>
+    <h3>Preview &amp; Koreksi Foto</h3>
+    <p class="preview-hint">Uncheck foto yang salah/nyelip untuk mengeluarkannya secara permanen dari daftar siswa ini, lalu klik "Simpan Perubahan".</p>
+    <div class="preview-body" id="previewBody"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="tutupModalPreview()">Tutup</button>
+      <button class="btn btn-primary" onclick="simpanPerubahanPreview()">Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL INFO (pop up hasil proses, gaya sama dengan modal konfirmasi) -->
+<div class="modal-overlay" id="modalInfo">
+  <div class="modal modal-confirm">
+    <button class="modal-close" onclick="tutupModalInfo()" aria-label="Tutup">&times;</button>
+    <div class="confirm-icon-wrap">
+      <div class="confirm-icon" id="infoIconWrap">
+        <svg id="infoIconSukses" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#17a366" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <svg id="infoIconError" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e0433d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+    <h3 class="confirm-title" id="infoTitle">Selesai</h3>
+    <div class="confirm-info">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+      </svg>
+      <span id="infoText">Proses selesai.</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="tutupModalInfo()">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
