@@ -12,9 +12,10 @@ function renderTabel() {
   const selectAll = document.getElementById("selectAllCheck");
   if (selectAll) selectAll.checked = false;
   if (daftarSiswa.length === 0) {
-    body.innerHTML = `<tr class="empty-row"><td colspan="5">Belum ada siswa. Import CSV atau klik "Tambah Manual".</td></tr>`;
+    body.innerHTML = `<tr class="empty-row"><td colspan="6">Belum ada siswa. Import CSV atau klik "Tambah Manual".</td></tr>`;
     return;
   }
+  const ket = analisaKode(daftarSiswa);
   body.innerHTML = daftarSiswa.map((e, i) => {
     const status = e.status || "";
     const isError = status.startsWith("ERROR") || status.includes("TIDAK KETEMU");
@@ -30,6 +31,7 @@ function renderTabel() {
         <td><input type="checkbox" class="row-check" data-idx="${i}"> <span class="nama-cell ${isError ? 'error' : ''}">${escapeHtml(e.nama)}</span></td>
         <td><span class="badge ${badgeClass}">${e.mode}</span></td>
         <td class="input-cell" title="${escapeHtml(e.input)}">${escapeHtml(e.input)}</td>
+        <td class="ket-cell">${ketBadgeHtml(ket[i])}</td>
         <td>${statusHtml}</td>
         <td class="row-menu">
           <button class="row-menu-btn" onclick="toggleRowMenu(event, ${i})">⋮</button>
@@ -103,8 +105,16 @@ function importCsv() {
 
 let editingIndex = null;
 
+function toggleKameraLain() {
+  const lain = document.getElementById("mKamera").value === "__other__";
+  document.getElementById("mKameraLain").style.display = lain ? "" : "none";
+  if (lain) document.getElementById("mKameraLain").focus();
+}
+
 function bukaModalTambah() {
   editingIndex = null;
+  document.getElementById("mKameraLain").value = "";
+  document.getElementById("mKameraLain").style.display = "none";
   document.getElementById("modalTambahTitle").innerText = "Tambah Siswa";
   document.getElementById("btnSimpanManual").innerText = "Tambah";
   document.getElementById("mNama").value = "";
@@ -123,7 +133,14 @@ function bukaModalEdit(i) {
   document.getElementById("mNama").value = e.nama;
   document.getElementById("mMode").value = e.mode;
   const parsed = pisahkanKameraKode(e.input);
-  document.getElementById("mKamera").value = parsed.kamera;
+  if (parsed.lain) {
+    document.getElementById("mKamera").value = "__other__";
+    document.getElementById("mKameraLain").value = parsed.kamera;
+  } else {
+    document.getElementById("mKamera").value = parsed.kamera;
+    document.getElementById("mKameraLain").value = "";
+  }
+  toggleKameraLain();
   document.getElementById("mKode").value = parsed.kode;
   document.getElementById("modalTambah").classList.add("open");
 }
@@ -147,6 +164,11 @@ function pisahkanKameraKode(inputStr) {
       return { kamera: k, kode: parts.map(p => p.slice(k.length)).join(",") };
     }
   }
+  // Kamera "Other": awalan sama di semua kode + 4 digit angka di belakang
+  const mm = parts.map(p => p.toUpperCase().match(/^([A-Z0-9]+?)(\d{4})$/));
+  if (mm.every(Boolean) && new Set(mm.map(x => x[1])).size === 1) {
+    return { kamera: mm[0][1], kode: mm.map(x => x[2]).join(","), lain: true };
+  }
   return { kamera: "", kode: inputStr || "" };
 }
 
@@ -157,11 +179,12 @@ function tutupModalTambah() {
 function simpanTambahManual() {
   const nama = document.getElementById("mNama").value.trim();
   const mode = document.getElementById("mMode").value;
-  const kamera = document.getElementById("mKamera").value;
+  let kamera = document.getElementById("mKamera").value;
+  if (kamera === "__other__") kamera = document.getElementById("mKameraLain").value.trim().toUpperCase();
   const kodeRaw = document.getElementById("mKode").value.trim();
 
   if (!nama) { alert("Nama siswa wajib diisi."); return; }
-  if (!kamera) { alert("Pilih kamera dulu."); return; }
+  if (!kamera) { alert("Pilih kamera dulu (atau isi kode kamera pada pilihan Other)."); return; }
   if (!kodeRaw) { alert("Kode foto wajib diisi (angka, maksimal 4 digit)."); return; }
 
   const kodeList = kodeRaw.split(",").map(k => k.trim()).filter(Boolean);
@@ -192,7 +215,9 @@ function hapusTerpilih() {
 
 function simpanCsv() {
   apiSiap(async () => {
-    await window.pywebview.api.simpan_csv(daftarSiswa);
+    if (daftarSiswa.length === 0) { tampilkanModalInfo("Daftar kosong", "Belum ada siswa untuk disimpan.", "error"); return; }
+    const hasil = await window.pywebview.api.simpan_csv(daftarSiswa);
+    if (hasil && hasil.ok) tampilkanModalInfo("CSV tersimpan", "File tersimpan di: " + hasil.path, "sukses");
   });
 }
 
@@ -325,9 +350,30 @@ function muatPetugas() {
   apiSiap(async () => {
     const daftar = await window.pywebview.api.daftar_petugas();
     const sel = document.getElementById("pNamaPetugas");
-    if (!sel) return;
-    sel.innerHTML = `<option value="">-- Pilih Petugas --</option>` +
-      (daftar || []).map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    if (sel) {
+      sel.innerHTML = `<option value="">-- Pilih Petugas --</option>` +
+        (daftar || []).map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    }
+
+    const hint = document.getElementById("petugasHint");
+    if (!hint) return;
+
+    if (daftar && daftar.length > 0) {
+      hint.innerText = "Wajib diisi.";
+      hint.classList.remove("petugas-hint-warning");
+      return;
+    }
+
+    // Dropdown kosong -> cari tahu kenapa, jangan gagal diam-diam
+    const info = await window.pywebview.api.info_petugas();
+    hint.classList.add("petugas-hint-warning");
+    if (!info.ada_file) {
+      hint.innerHTML = `⚠ <code>petugas.json</code> tidak ditemukan di folder ini:<br><code>${escapeHtml(info.path)}</code><br>Pastikan file <code>petugas.json</code> ada satu folder dengan aplikasi (.exe).`;
+    } else if (info.error) {
+      hint.innerHTML = `⚠ <code>petugas.json</code> ditemukan tapi gagal dibaca (${escapeHtml(info.error)}). Cek lagi format JSON-nya di:<br><code>${escapeHtml(info.path)}</code>`;
+    } else {
+      hint.innerHTML = `⚠ <code>petugas.json</code> ada tapi belum berisi data nama petugas.`;
+    }
   });
 }
 

@@ -18,6 +18,7 @@ import shutil
 import base64
 import io
 import mimetypes
+import sys
 import urllib.request
 import uuid
 from datetime import datetime
@@ -29,24 +30,56 @@ try:
 except ImportError:
     PILLOW_OK = False
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+def app_base_dir():
+    """Folder tempat file .exe (kalau sudah dijadikan .exe lewat PyInstaller)
+    atau file .py ini berada. Dipakai KHUSUS untuk file yang harus bisa diedit
+    manual & tetap ada walau aplikasi di-update (petugas.json,
+    telegram_config.json, riwayat_sortir.txt) -- BUKAN untuk asset internal
+    (html/css/js/logo), karena itu ada di resource_path()."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def resource_path(nama_file):
+    """Path ke asset internal (index.html, style.css, script.js, logo.png) yang
+    dibundel di dalam .exe lewat PyInstaller (--add-data). Saat dijalankan
+    sebagai .py biasa (belum di-build), ini sama saja dengan folder script."""
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        return os.path.join(sys._MEIPASS, nama_file)
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), nama_file)
+
+
+BASE_DIR = app_base_dir()
 PETUGAS_PATH = os.path.join(BASE_DIR, "petugas.json")
 RIWAYAT_PATH = os.path.join(BASE_DIR, "riwayat_sortir.txt")
 TELEGRAM_CONFIG_PATH = os.path.join(BASE_DIR, "telegram_config.json")
 
 
+def _baca_petugas_mentah():
+    """Baca petugas.json apa adanya (tanpa filter), buat dipakai bareng oleh
+    muat_petugas() dan info_petugas() (diagnostik kalau dropdown kosong).
+    Return (data_or_None, pesan_error_or_None)."""
+    if not os.path.isfile(PETUGAS_PATH):
+        return None, "File tidak ditemukan"
+    try:
+        # utf-8-sig: tetap kebaca walau file disimpan Notepad dengan BOM
+        with open(PETUGAS_PATH, "r", encoding="utf-8-sig") as f:
+            data = json.load(f)
+    except Exception as ex:
+        return None, f"Gagal parsing JSON ({ex})"
+    if not isinstance(data, list):
+        return None, "Isi file harus berupa list, contoh: [ {\"nama\": \"...\", \"pin\": \"...\"} ]"
+    return data, None
+
+
 def muat_petugas():
     """Baca petugas.json (nama & PIN). File ini boleh diedit manual pakai Notepad."""
-    if not os.path.isfile(PETUGAS_PATH):
+    data, _ = _baca_petugas_mentah()
+    if data is None:
         return []
-    try:
-        with open(PETUGAS_PATH, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, list):
-            return [p for p in data if isinstance(p, dict) and p.get("nama")]
-        return []
-    except Exception:
-        return []
+    return [p for p in data if isinstance(p, dict) and p.get("nama")]
 
 
 def catat_riwayat(baris):
@@ -328,13 +361,37 @@ class Api:
             return {"entries": [], "error": str(e)}
         return {"entries": entries}
 
-    def simpan_csv(self, entries):
+    def toggle_fullscreen(self):
+        webview.windows[0].toggle_fullscreen()
+
+    def keluar(self):
+        webview.windows[0].destroy()
+
+    def _pilih_lokasi_simpan(self, nama_file):
+        """Dialog 'Simpan sebagai', awal di folder Downloads. Return path atau None."""
+        awal = os.path.join(os.path.expanduser("~"), "Downloads")
+        if not os.path.isdir(awal):
+            awal = os.path.expanduser("~")
         result = webview.windows[0].create_file_dialog(
-            webview.SAVE_DIALOG, save_filename="daftar_siswa.csv"
+            webview.SAVE_DIALOG, directory=awal, save_filename=nama_file
         )
         if not result:
+            return None
+        return result if isinstance(result, str) else result[0]
+
+    def simpan_teks_dialog(self, nama_file, isi):
+        """Simpan teks (CSV dari Generator); user memilih lokasi lewat dialog."""
+        path = self._pilih_lokasi_simpan(nama_file)
+        if not path:
             return {"ok": False}
-        path = result if isinstance(result, str) else result[0]
+        with open(path, "w", newline="", encoding="utf-8") as f:
+            f.write(isi)
+        return {"ok": True, "path": path}
+
+    def simpan_csv(self, entries):
+        path = self._pilih_lokasi_simpan("daftar_siswa.csv")
+        if not path:
+            return {"ok": False}
         with open(path, "w", newline="", encoding="utf-8-sig") as f:
             writer = csv.DictWriter(f, fieldnames=["nama_siswa", "mode", "input"], delimiter=";")
             writer.writeheader()
@@ -368,6 +425,17 @@ class Api:
     def daftar_petugas(self):
         """Kembalikan daftar nama petugas (tanpa PIN) untuk mengisi dropdown Nama Petugas."""
         return [p.get("nama", "") for p in muat_petugas() if p.get("nama")]
+
+    def info_petugas(self):
+        """Diagnostik kenapa dropdown Nama Petugas kosong: file tidak ada di lokasi
+        yang diharapkan, gagal di-parse, atau memang belum ada isinya."""
+        data, error = _baca_petugas_mentah()
+        return {
+            "path": PETUGAS_PATH,
+            "ada_file": os.path.isfile(PETUGAS_PATH),
+            "error": error,
+            "jumlah": len(muat_petugas()),
+        }
 
     def cek_pillow(self):
         """Beri tahu frontend apakah Pillow terinstall, supaya bisa menampilkan
@@ -504,11 +572,15 @@ if __name__ == "__main__":
     api = Api()
     window = webview.create_window(
         "Sortir Foto Buku Tahunan",
-        os.path.join(BASE_DIR, "index.html"),
+        resource_path("index.html"),
         js_api=api,
-        width=1280,
-        height=900,
-        min_size=(900, 650),
+        width=1920,
+        height=1080,
+        min_size=(1280, 720),
         maximized=True,
     )
-    webview.start()
+    # private_mode=False + storage_path: pilihan tema tersimpan antar sesi
+    try:
+        webview.start(private_mode=False, storage_path=os.path.join(BASE_DIR, ".webview_data"))
+    except TypeError:
+        webview.start()

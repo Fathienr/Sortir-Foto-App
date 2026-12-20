@@ -4,8 +4,44 @@
 <meta charset="UTF-8">
 <title>Sortir Foto App by Fathi Nurfaizi</title>
 <link rel="stylesheet" href="style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("sortirfoto.tema")||"biru")}catch(e){}</script>
 </head>
 <body>
+<!-- MENU BAR -->
+<div class="menubar" id="menubar">
+  <div class="menu">
+    <button class="menu-btn">File</button>
+    <div class="menu-list">
+      <button class="menu-item" onclick="menuAksi('generator')"><span>Generator CSV</span><kbd>Ctrl+1</kbd></button>
+      <button class="menu-item" onclick="menuAksi('sortir')"><span>Sortir Foto</span><kbd>Ctrl+2</kbd></button>
+      <div class="menu-sep"></div>
+      <button class="menu-item" onclick="menuAksi('import')"><span>Import dari CSV...</span><kbd>Ctrl+O</kbd></button>
+      <button class="menu-item" onclick="menuAksi('simpan')"><span>Simpan Daftar sebagai CSV</span><kbd>Ctrl+S</kbd></button>
+      <div class="menu-sep"></div>
+      <button class="menu-item" onclick="menuAksi('keluar')"><span>Keluar</span><kbd>Alt+F4</kbd></button>
+    </div>
+  </div>
+  <div class="menu">
+    <button class="menu-btn">Tampilan</button>
+    <div class="menu-list">
+      <div class="menu-label">Tema Desain</div>
+      <button class="menu-item" data-tema="biru" onclick="setTema('biru')"><span class="lbl"><span class="menu-check"></span><span class="swatch" style="background:#3b5bdb"></span>Biru (Default)</span></button>
+      <button class="menu-item" data-tema="terang" onclick="setTema('terang')"><span class="lbl"><span class="menu-check"></span><span class="swatch" style="background:#f1f5f9"></span>Terang</span></button>
+      <button class="menu-item" data-tema="gelap" onclick="setTema('gelap')"><span class="lbl"><span class="menu-check"></span><span class="swatch" style="background:#151e30"></span>Gelap</span></button>
+      <button class="menu-item" data-tema="glass" onclick="setTema('glass')"><span class="lbl"><span class="menu-check"></span><span class="swatch" style="background:linear-gradient(135deg,#ff9ad5,#7cc4ff)"></span>Glass (gaya iOS)</span></button>
+      <button class="menu-item" data-tema="hijau" onclick="setTema('hijau')"><span class="lbl"><span class="menu-check"></span><span class="swatch" style="background:#0f9d6b"></span>Hijau</span></button>
+      <div class="menu-sep"></div>
+      <button class="menu-item" onclick="menuAksi('fullscreen')"><span>Layar Penuh</span><kbd>F11</kbd></button>
+    </div>
+  </div>
+  <div class="menu">
+    <button class="menu-btn">Bantuan</button>
+    <div class="menu-list">
+      <button class="menu-item" onclick="menuAksi('panduan')"><span>Panduan Pemakaian</span></button>
+      <button class="menu-item" onclick="menuAksi('tentang')"><span>Tentang Aplikasi</span></button>
+    </div>
+  </div>
+</div>
 <div class="app">
 
   <!-- HEADER -->
@@ -20,13 +56,56 @@
       </div>
     </div>
     <div class="header-right">
-      <div class="icon-btn" title="Bantuan" onclick="alert('Lihat README.md untuk panduan lengkap pemakaian.')">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 1 1 5.83 1c0 2-3 2-3 4"/><line x1="12" y1="17" x2="12" y2="17"/></svg>
-      </div>
       <div class="status-pill" id="statusPill"><span class="status-dot"></span> Siap digunakan</div>
     </div>
   </div>
 
+
+
+  <nav class="main-tabs">
+    <button class="main-tab active" id="tabGenerator" onclick="pindahTab('generator')">▦ Generator CSV</button>
+    <button class="main-tab" id="tabSortir" onclick="pindahTab('sortir')">▣ Sortir Foto</button>
+  </nav>
+  <section id="halamanGenerator" class="tab-page">
+   <div class="generator-grid">
+    <div class="card generator-card">
+      <div class="card-title">Generator Data Sortir</div>
+      <p class="generator-desc">Tempel data dari Google Sheets, tambahkan prefix kamera, lalu ekspor ke CSV.</p>
+      <div class="generator-settings">
+        <div class="generator-field">
+          <label for="prefixKode">Prefix kode Sekolah / Kamera</label>
+          <input id="prefixKode" type="text" maxlength="12" placeholder="Contoh: ZAD4" value="ZAD4">
+        </div>
+        <div class="generator-field generator-hint"><span>Mode default setiap siswa</span><strong>RANGE</strong><small>Mode bisa diubah menjadi LIST pada masing-masing baris.</small></div>
+      </div>
+      <label class="generator-label" for="pasteData">Data dari Google Sheets</label>
+      <textarea id="pasteData" class="generator-textarea" placeholder="Paste tabel dari Google Sheets di sini&#10;Contoh:&#10;BU MARIDA NURYANTI    6933, 6942&#10;BU ERNAWATI           6943, 6955"></textarea>
+      <div class="generator-actions">
+        <button class="btn btn-primary" onclick="bacaDataGenerator()">Baca Data</button>
+        <button class="btn" onclick="bersihkanGenerator()">Bersihkan</button>
+      </div>
+      <div id="generatorNotice" class="generator-notice" aria-live="polite"></div>
+    </div>
+    <div class="card generator-empty-card" id="generatorEmpty">
+      <div class="card-title">Preview CSV</div>
+      <div class="generator-empty">Belum ada data.<br>Tempel data lalu klik "Baca Data".</div>
+    </div>
+    <div class="card generator-results" id="generatorResults" style="display:none;">
+      <div class="generator-results-head">
+        <div><div class="card-title">Preview CSV</div><div class="generator-desc" id="generatorCount">0 data</div></div>
+        <button class="btn btn-primary" onclick="downloadGeneratorCsv()">Download CSV</button>
+      </div>
+      <div class="generator-table-wrap"><table class="generator-table">
+        <thead><tr><th>Nama Siswa</th><th>Mode</th><th>Input Kode</th><th>Keterangan</th><th></th></tr></thead>
+        <tbody id="generatorBody"></tbody>
+      </table></div>
+      <div class="generator-desc">RANGE menggunakan dua kode batas; LIST menggunakan semua kode yang dipisahkan koma.</div>
+    </div>
+   </div>
+  </section>
+  <section id="halamanSortir" class="tab-page" style="display:none;">
+  <div class="sortir-grid">
+  <div class="col-side">
   <!-- FOLDER -->
   <div class="card">
     <div class="card-title">
@@ -35,18 +114,55 @@
     </div>
     <div class="folder-box">
       <div class="folder-row">
-        <div class="folder-label">Folder Sumber (foto asli):</div>
+        <div class="folder-label">Folder Sumber :</div>
         <input type="text" id="folderSumber" readonly placeholder="Belum dipilih">
         <button class="btn" onclick="pilihFolder('sumber')">Pilih...</button>
       </div>
       <div class="folder-row">
-        <div class="folder-label">Folder Tujuan (hasil sortir):</div>
+        <div class="folder-label">Folder Tujuan :</div>
         <input type="text" id="folderTujuan" readonly placeholder="Belum dipilih">
         <button class="btn" onclick="pilihFolder('tujuan')">Pilih...</button>
       </div>
     </div>
   </div>
 
+  <!-- PROSES -->
+  <div class="card">
+    <div class="card-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="muted-icon"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      3. Proses
+    </div>
+    <div class="petugas-row">
+      <div class="petugas-field">
+        <label>Nama Petugas Sortir</label>
+        <select id="pNamaPetugas">
+          <option value="">-- Pilih Petugas --</option>
+        </select>
+      </div>
+      <div class="petugas-field petugas-field-pin">
+        <label>PIN</label>
+        <input type="password" id="pPinPetugas" placeholder="PIN (6 digit)" maxlength="6" inputmode="numeric" oninput="filterPinInput()">
+      </div>
+      <div class="petugas-hint" id="petugasHint">Wajib diisi.</div>
+    </div>
+    <div class="proses-row">
+      <div class="radio-group">
+        <label><input type="radio" name="aksi" value="copy" checked> Copy (File asli tetap ada)</label>
+        <label><input type="radio" name="aksi" value="move"> Move (File dipindah)</label>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-pct" id="progressPct">0%</div>
+      </div>
+      <button class="btn btn-primary" onclick="prosesSekarang()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        PROSES SEKARANG
+      </button>
+    </div>
+  </div>
+
+  </div><!-- /col-side -->
+  <div class="col-main">
   <!-- DAFTAR SISWA -->
   <div class="card card-tabel">
     <div class="card-title">
@@ -84,56 +200,26 @@
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th><input type="checkbox" id="selectAllCheck" onclick="toggleSelectAll(this)"> NAMA</th><th>MODE</th><th>INPUT</th><th>STATUS</th><th></th></tr>
+          <tr><th><input type="checkbox" id="selectAllCheck" onclick="toggleSelectAll(this)"> NAMA</th><th>MODE</th><th>INPUT</th><th>KETERANGAN KODE</th><th>STATUS</th><th></th></tr>
         </thead>
         <tbody id="tabelBody">
-          <tr class="empty-row"><td colspan="5">Belum ada siswa. Import CSV atau klik "Tambah Manual".</td></tr>
+          <tr class="empty-row"><td colspan="6">Belum ada siswa. Import CSV atau klik "Tambah Manual".</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
-  <!-- PROSES -->
-  <div class="card">
-    <div class="card-title">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="muted-icon"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      3. Proses
-    </div>
-    <div class="petugas-row">
-      <div class="petugas-field">
-        <label>Nama Petugas Sortir</label>
-        <select id="pNamaPetugas">
-          <option value="">-- Pilih Petugas --</option>
-        </select>
-      </div>
-      <div class="petugas-field petugas-field-pin">
-        <label>PIN</label>
-        <input type="password" id="pPinPetugas" placeholder="PIN (6 digit)" maxlength="6" inputmode="numeric" oninput="filterPinInput()">
-      </div>
-      <div class="petugas-hint">Wajib diisi.</div>
-    </div>
-    <div class="proses-row">
-      <div class="radio-group">
-        <label><input type="radio" name="aksi" value="copy" checked> Copy (file asli tetap ada)</label>
-        <label><input type="radio" name="aksi" value="move"> Move (file dipindah)</label>
-      </div>
-      <div class="progress-wrap">
-        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-        <div class="progress-pct" id="progressPct">0%</div>
-      </div>
-      <button class="btn btn-primary" onclick="prosesSekarang()">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        PROSES SEKARANG
-      </button>
-    </div>
-  </div>
+  </div><!-- /col-main -->
+  </div><!-- /sortir-grid -->
 
   <!-- FOOTER -->
   <div class="app-footer">
     <div class="footer-title">Sortir Foto App</div>
-    <div class="footer-version">v1.0.0</div>
+    <div class="footer-version">v2.0</div>
     <div class="footer-copy">Developed by Fathi Nurfaizi</div>
   </div>
+
+  </section>
 
 </div>
 
@@ -150,12 +236,14 @@
     </select>
     <label>Kamera &amp; Kode Foto</label>
     <div class="kamera-kode-group">
-      <select id="mKamera">
+      <select id="mKamera" onchange="toggleKameraLain()">
         <option value="">Kamera</option>
         <option value="Z4DA">Z4DA</option>
         <option value="ZADA">ZADA</option>
         <option value="ZZDA">ZZDA</option>
+        <option value="__other__">Other...</option>
       </select>
+      <input type="text" id="mKameraLain" maxlength="8" placeholder="Kode kamera" style="display:none;" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
       <input type="text" id="mKode" inputmode="numeric" placeholder="0004" oninput="filterKodeInput()">
     </div>
     <div class="field-note">Kode hanya angka, maksimal 4 digit. Untuk beberapa foto pisahkan dengan koma, contoh: 0004,0012</div>
@@ -235,6 +323,9 @@
   </div>
 </div>
 
+<script src="kode.js"></script>
+<script src="generator.js"></script>
+<script src="menu.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
