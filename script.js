@@ -12,7 +12,7 @@ function renderTabel() {
   const selectAll = document.getElementById("selectAllCheck");
   if (selectAll) selectAll.checked = false;
   if (daftarSiswa.length === 0) {
-    body.innerHTML = `<tr class="empty-row"><td colspan="6">Belum ada siswa. Import CSV atau klik "Tambah Manual".</td></tr>`;
+    body.innerHTML = `<tr class="empty-row"><td colspan="6">Belum ada data. Import CSV atau klik "Tambah Manual".</td></tr>`;
     return;
   }
   const ket = analisaKode(daftarSiswa);
@@ -30,7 +30,7 @@ function renderTabel() {
       <tr data-idx="${i}">
         <td><input type="checkbox" class="row-check" data-idx="${i}"> <span class="nama-cell ${isError ? 'error' : ''}">${escapeHtml(e.nama)}</span></td>
         <td><span class="badge ${badgeClass}">${e.mode}</span></td>
-        <td class="input-cell" title="${escapeHtml(e.input)}">${escapeHtml(e.input)}</td>
+        <td class="input-cell" title="${escapeHtml(e.input)}">${escapeHtml(ringkasInput(e))}</td>
         <td class="ket-cell">${ketBadgeHtml(ket[i])}</td>
         <td>${statusHtml}</td>
         <td class="row-menu">
@@ -48,6 +48,15 @@ function renderTabel() {
         </td>
       </tr>`;
   }).join("");
+}
+
+// Tampilan ringkas kolom INPUT (isi lengkap tetap ada di tooltip)
+function ringkasInput(e) {
+  const k = String(e.input || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (k.length === 0) return "-";
+  if (e.mode === "range" && k.length === 2) return `${k[0]} → ${k[1]}`;
+  if (k.length <= 2) return k.join(", ");
+  return `${k.slice(0, 2).join(", ")}  +${k.length - 2} lagi`;
 }
 
 function toggleRowMenu(ev, i) {
@@ -98,7 +107,7 @@ function importCsv() {
       daftarSiswa = daftarSiswa.concat(hasil.entries);
       renderTabel();
     } else if (hasil.entries) {
-      alert("File CSV terbaca, tapi tidak ada baris data valid.\nPastikan header kolom persis: nama_siswa, mode, input\ndan kolom 'mode' berisi 'range' atau 'list'.");
+      alert("File CSV terbaca, tapi tidak ada baris data valid.\nPastikan header kolom persis: nama_siswa, mode, input (kolom nama_siswa = nama folder)\ndan kolom 'mode' berisi 'range' atau 'list'.");
     }
   });
 }
@@ -115,7 +124,8 @@ function bukaModalTambah() {
   editingIndex = null;
   document.getElementById("mKameraLain").value = "";
   document.getElementById("mKameraLain").style.display = "none";
-  document.getElementById("modalTambahTitle").innerText = "Tambah Siswa";
+  tampilInfoKode("");
+  document.getElementById("modalTambahTitle").innerText = "Tambah Data";
   document.getElementById("btnSimpanManual").innerText = "Tambah";
   document.getElementById("mNama").value = "";
   document.getElementById("mKamera").value = "";
@@ -128,7 +138,7 @@ function bukaModalEdit(i) {
   document.querySelectorAll(".row-menu-dropdown.open").forEach(el => el.classList.remove("open"));
   editingIndex = i;
   const e = daftarSiswa[i];
-  document.getElementById("modalTambahTitle").innerText = "Edit Siswa";
+  document.getElementById("modalTambahTitle").innerText = "Edit Data";
   document.getElementById("btnSimpanManual").innerText = "Simpan";
   document.getElementById("mNama").value = e.nama;
   document.getElementById("mMode").value = e.mode;
@@ -149,9 +159,67 @@ function bukaModalEdit(i) {
 
 function filterKodeInput() {
   const el = document.getElementById("mKode");
-  let val = el.value.replace(/[^0-9,]/g, "");
+  // spasi, titik koma, atau baris baru dianggap pemisah (sama seperti koma)
+  let val = el.value.replace(/[\s;]+/g, ",").replace(/[^0-9,]/g, "");
   val = val.split(",").map(seg => seg.slice(0, 4)).join(",");
   el.value = val;
+}
+
+// Tampilkan info singkat hasil deteksi kode
+function tampilInfoKode(pesan) {
+  const el = document.getElementById("kodeInfo");
+  if (!el) return;
+  el.textContent = pesan || "";
+  el.style.display = pesan ? "" : "none";
+}
+
+// Tempel pilihan customer, misalnya:
+//   92
+//   192
+//   84
+//   220
+// -> 0092,0192,0084,0220 dan mode otomatis LIST bila lebih dari 2 kode.
+function kodePaste(ev) {
+  const teks = (ev.clipboardData || window.clipboardData).getData("text");
+  const grup = (teks.match(/\d+/g) || []);
+  if (!grup.length) return; // bukan angka: biarkan filter biasa bekerja
+  ev.preventDefault();
+  const baru = grup.map(g => g.slice(-4).padStart(4, "0"));
+  const el = document.getElementById("mKode");
+  const lama = el.value.split(",").map(s => s.trim()).filter(Boolean);
+  const semua = lama.concat(baru);
+  el.value = semua.join(",");
+  if (semua.length > 2) document.getElementById("mMode").value = "list";
+  const unik = new Set(semua);
+  let info = `${semua.length} kode terdeteksi`;
+  if (semua.length > 2) info += ", mode otomatis LIST";
+  if (unik.size !== semua.length) info += `, ${semua.length - unik.size} kode ganda (cek lagi)`;
+  tampilInfoKode(info);
+}
+
+// Lengkapi tiap kode jadi 4 angka dengan awalan 0 (14 -> 0014)
+function padKodeInput() {
+  const el = document.getElementById("mKode");
+  if (!el) return;
+  el.value = el.value.split(",").map(s => {
+    const t = s.replace(/\D/g, "");
+    return t ? t.padStart(4, "0") : "";
+  }).join(",");
+}
+function kodeKeydown(ev) {
+  if (ev.key === "Enter" || ev.key === "Tab") {
+    padKodeInput();
+    if (ev.key === "Enter") ev.preventDefault();
+  } else if (ev.key === " ") {
+    ev.preventDefault();
+    padKodeInput();
+    const el = ev.target;
+    if (el.value && !el.value.endsWith(",")) el.value += ",";
+  } else if (ev.key === ",") {
+    // koma = kode berikutnya: lengkapi dulu kode sebelumnya
+    const el = ev.target, pos = el.selectionStart;
+    if (pos === el.value.length) { padKodeInput(); }
+  }
 }
 
 // Coba pisahkan kembali "ZZDA0004,ZZDA0012" jadi kamera "ZZDA" + kode "0004,0012" untuk Edit.
@@ -178,20 +246,23 @@ function tutupModalTambah() {
 }
 function simpanTambahManual() {
   const nama = document.getElementById("mNama").value.trim();
-  const mode = document.getElementById("mMode").value;
+  let mode = document.getElementById("mMode").value;
   let kamera = document.getElementById("mKamera").value;
   if (kamera === "__other__") kamera = document.getElementById("mKameraLain").value.trim().toUpperCase();
   const kodeRaw = document.getElementById("mKode").value.trim();
 
-  if (!nama) { alert("Nama siswa wajib diisi."); return; }
+  if (!nama) { alert("Nama wajib diisi."); return; }
   if (!kamera) { alert("Pilih kamera dulu (atau isi kode kamera pada pilihan Other)."); return; }
   if (!kodeRaw) { alert("Kode foto wajib diisi (angka, maksimal 4 digit)."); return; }
 
-  const kodeList = kodeRaw.split(",").map(k => k.trim()).filter(Boolean);
+  padKodeInput();
+  tampilInfoKode("");
+  const kodeList = document.getElementById("mKode").value.split(",").map(k => k.trim()).filter(Boolean);
   if (kodeList.some(k => !/^\d{1,4}$/.test(k))) {
     alert("Kode foto hanya boleh angka, maksimal 4 digit per kode.");
     return;
   }
+  if (mode === "range" && kodeList.length > 2) mode = "list"; // range hanya 2 kode
   const input = kodeList.map(k => kamera + k).join(",");
 
   if (editingIndex !== null) {
@@ -329,10 +400,10 @@ function tampilkanKonfirmasiProses(jumlah, aksi) {
   return new Promise((resolve) => {
     const isMove = aksi === "move";
     document.getElementById("confirmTitle").innerHTML =
-      `Proses ${jumlah} siswa<br>dengan mode <span class="accent">${aksi.toUpperCase()}</span>?`;
+      `Proses ${jumlah} data<br>dengan mode <span class="accent">${aksi.toUpperCase()}</span>?`;
     document.getElementById("confirmInfoText").innerText = isMove
-      ? "File foto akan dipindahkan dari folder sumber ke folder tujuan sesuai daftar siswa."
-      : "File foto akan disalin ke folder tujuan sesuai daftar siswa. File asli tetap ada di folder sumber.";
+      ? "File foto akan dipindahkan dari folder sumber ke folder tujuan sesuai daftar sortir."
+      : "File foto akan disalin ke folder tujuan sesuai daftar sortir. File asli tetap ada di folder sumber.";
     document.getElementById("modalKonfirmasi").classList.add("open");
     _confirmResolve = resolve;
   });

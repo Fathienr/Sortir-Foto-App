@@ -63,6 +63,7 @@
 
 
   <nav class="main-tabs">
+    <span class="tab-indicator" id="tabIndicator"></span>
     <button class="main-tab active" id="tabGenerator" onclick="pindahTab('generator')">▦ Generator CSV</button>
     <button class="main-tab" id="tabSortir" onclick="pindahTab('sortir')">▣ Sortir Foto</button>
   </nav>
@@ -73,10 +74,10 @@
       <p class="generator-desc">Tempel data dari Google Sheets, tambahkan prefix kamera, lalu ekspor ke CSV.</p>
       <div class="generator-settings">
         <div class="generator-field">
-          <label for="prefixKode">Prefix kode Sekolah / Kamera</label>
+          <label for="prefixKode">Prefix kode sekolah / kamera</label>
           <input id="prefixKode" type="text" maxlength="12" placeholder="Contoh: ZAD4" value="ZAD4">
         </div>
-        <div class="generator-field generator-hint"><span>Mode default setiap siswa</span><strong>RANGE</strong><small>Mode bisa diubah menjadi LIST pada masing-masing baris.</small></div>
+        <div class="generator-field generator-hint"><span>Mode default setiap baris</span><strong>RANGE</strong><small>Mode bisa diubah menjadi LIST pada masing-masing baris.</small></div>
       </div>
       <label class="generator-label" for="pasteData">Data dari Google Sheets</label>
       <textarea id="pasteData" class="generator-textarea" placeholder="Paste tabel dari Google Sheets di sini&#10;Contoh:&#10;BU MARIDA NURYANTI    6933, 6942&#10;BU ERNAWATI           6943, 6955"></textarea>
@@ -96,7 +97,7 @@
         <button class="btn btn-primary" onclick="downloadGeneratorCsv()">Download CSV</button>
       </div>
       <div class="generator-table-wrap"><table class="generator-table">
-        <thead><tr><th>Nama Siswa</th><th>Mode</th><th>Input Kode</th><th>Keterangan</th><th></th></tr></thead>
+        <thead><tr><th>Nama / Folder</th><th>Mode</th><th>Input Kode</th><th>Keterangan</th><th></th></tr></thead>
         <tbody id="generatorBody"></tbody>
       </table></div>
       <div class="generator-desc">RANGE menggunakan dua kode batas; LIST menggunakan semua kode yang dipisahkan koma.</div>
@@ -114,12 +115,12 @@
     </div>
     <div class="folder-box">
       <div class="folder-row">
-        <div class="folder-label">Folder Sumber :</div>
+        <div class="folder-label">Folder Sumber (foto asli):</div>
         <input type="text" id="folderSumber" readonly placeholder="Belum dipilih">
         <button class="btn" onclick="pilihFolder('sumber')">Pilih...</button>
       </div>
       <div class="folder-row">
-        <div class="folder-label">Folder Tujuan :</div>
+        <div class="folder-label">Folder Tujuan (hasil sortir):</div>
         <input type="text" id="folderTujuan" readonly placeholder="Belum dipilih">
         <button class="btn" onclick="pilihFolder('tujuan')">Pilih...</button>
       </div>
@@ -147,8 +148,8 @@
     </div>
     <div class="proses-row">
       <div class="radio-group">
-        <label><input type="radio" name="aksi" value="copy" checked> Copy (File asli tetap ada)</label>
-        <label><input type="radio" name="aksi" value="move"> Move (File dipindah)</label>
+        <label><input type="radio" name="aksi" value="copy" checked> Copy (file asli tetap ada)</label>
+        <label><input type="radio" name="aksi" value="move"> Move (file dipindah)</label>
       </div>
       <div class="progress-wrap">
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
@@ -163,11 +164,11 @@
 
   </div><!-- /col-side -->
   <div class="col-main">
-  <!-- DAFTAR SISWA -->
+  <!-- DAFTAR SORTIR -->
   <div class="card card-tabel">
     <div class="card-title">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="muted-icon"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      2. Daftar Siswa
+      2. Daftar Sortir
     </div>
     <div class="pillow-warning" id="pillowWarning" style="display:none;">
       ⚠ Modul <strong>Pillow</strong> belum terinstall di komputer ini, jadi thumbnail preview foto tidak akan muncul.
@@ -203,7 +204,7 @@
           <tr><th><input type="checkbox" id="selectAllCheck" onclick="toggleSelectAll(this)"> NAMA</th><th>MODE</th><th>INPUT</th><th>KETERANGAN KODE</th><th>STATUS</th><th></th></tr>
         </thead>
         <tbody id="tabelBody">
-          <tr class="empty-row"><td colspan="6">Belum ada siswa. Import CSV atau klik "Tambah Manual".</td></tr>
+          <tr class="empty-row"><td colspan="6">Belum ada data. Import CSV atau klik "Tambah Manual".</td></tr>
         </tbody>
       </table>
     </div>
@@ -215,7 +216,7 @@
   <!-- FOOTER -->
   <div class="app-footer">
     <div class="footer-title">Sortir Foto App</div>
-    <div class="footer-version">v2.0</div>
+    <div class="footer-version">v2.1</div>
     <div class="footer-copy">Developed by Fathi Nurfaizi</div>
   </div>
 
@@ -226,8 +227,8 @@
 <!-- MODAL TAMBAH MANUAL -->
 <div class="modal-overlay" id="modalTambah">
   <div class="modal">
-    <h3 id="modalTambahTitle">Tambah Siswa</h3>
-    <label>Nama siswa</label>
+    <h3 id="modalTambahTitle">Tambah Data</h3>
+    <label>Nama (dipakai sebagai nama folder)</label>
     <input type="text" id="mNama" placeholder="Contoh: Budi Santoso">
     <label>Mode</label>
     <select id="mMode">
@@ -244,9 +245,10 @@
         <option value="__other__">Other...</option>
       </select>
       <input type="text" id="mKameraLain" maxlength="8" placeholder="Kode kamera" style="display:none;" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
-      <input type="text" id="mKode" inputmode="numeric" placeholder="0004" oninput="filterKodeInput()">
+      <input type="text" id="mKode" inputmode="numeric" placeholder="0004" oninput="filterKodeInput()" onkeydown="kodeKeydown(event)" onblur="padKodeInput()" onpaste="kodePaste(event)">
     </div>
-    <div class="field-note">Kode hanya angka, maksimal 4 digit. Untuk beberapa foto pisahkan dengan koma, contoh: 0004,0012</div>
+    <div class="field-note field-note-info" id="kodeInfo" style="display:none;"></div>
+    <div class="field-note">Bisa tempel pilihan customer (satu angka per baris, atau dipisah spasi/koma), otomatis jadi 4 angka dan mode LIST. Kode hanya angka, maksimal 4 digit. Kurang dari 4 digit otomatis diawali 0 saat Enter atau Tab (14 menjadi 0014). Manual: pisahkan dengan koma, contoh: 0004,0012</div>
     <div class="modal-actions">
       <button class="btn" onclick="tutupModalTambah()">Batal</button>
       <button class="btn btn-primary" id="btnSimpanManual" onclick="simpanTambahManual()">Tambah</button>
@@ -266,12 +268,12 @@
         </svg>
       </div>
     </div>
-    <h3 class="confirm-title" id="confirmTitle">Proses siswa?</h3>
+    <h3 class="confirm-title" id="confirmTitle">Proses data?</h3>
     <div class="confirm-info">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
       </svg>
-      <span id="confirmInfoText">File foto akan diproses sesuai daftar siswa.</span>
+      <span id="confirmInfoText">File foto akan diproses sesuai daftar sortir.</span>
     </div>
     <div class="modal-actions">
       <button class="btn" onclick="tutupModalKonfirmasi(false)">
@@ -291,12 +293,80 @@
   <div class="modal modal-preview">
     <button class="modal-close" onclick="tutupModalPreview()" aria-label="Tutup">&times;</button>
     <h3>Preview &amp; Koreksi Foto</h3>
-    <p class="preview-hint">Uncheck foto yang salah/nyelip untuk mengeluarkannya secara permanen dari daftar siswa ini, lalu klik "Simpan Perubahan".</p>
+    <p class="preview-hint">Uncheck foto yang salah/nyelip untuk mengeluarkannya secara permanen dari daftar ini, lalu klik "Simpan Perubahan".</p>
     <div class="preview-body" id="previewBody"></div>
     <div class="modal-actions">
       <button class="btn" onclick="tutupModalPreview()">Tutup</button>
       <button class="btn btn-primary" onclick="simpanPerubahanPreview()">Simpan Perubahan</button>
     </div>
+  </div>
+</div>
+
+
+<!-- MODAL PANDUAN -->
+<div class="modal-overlay" id="modalPanduan" onclick="if(event.target===this)tutupPanduan()">
+  <div class="modal modal-panduan">
+    <button class="modal-close" onclick="tutupPanduan()" aria-label="Tutup">&times;</button>
+    <div class="panduan-head">
+      <div class="panduan-icon">?</div>
+      <div><h3>Panduan Pemakaian</h3><p>Dari data Google Sheets sampai foto rapi per nama atau folder.</p></div>
+    </div>
+    <div class="seg" id="panduanSeg">
+      <span class="seg-thumb" id="panduanThumb"></span>
+      <button class="seg-btn active" data-p="alur" onclick="panduanTab('alur')">Alur Kerja</button>
+      <button class="seg-btn" data-p="generator" onclick="panduanTab('generator')">Generator CSV</button>
+      <button class="seg-btn" data-p="sortir" onclick="panduanTab('sortir')">Sortir Foto</button>
+      <button class="seg-btn" data-p="ket" onclick="panduanTab('ket')">Arti Keterangan</button>
+      <button class="seg-btn" data-p="tips" onclick="panduanTab('tips')">Shortcut &amp; Tips</button>
+    </div>
+    <div class="panduan-body">
+      <section class="panduan-pane active" data-p="alur">
+        <div class="flow">
+          <div class="flow-step"><b>1</b><div><strong>Siapkan data</strong><span>Salin kolom Nama dan Kode Foto dari Google Sheets.</span></div></div>
+          <div class="flow-step"><b>2</b><div><strong>Buat CSV</strong><span>Tab Generator CSV: tempel, Baca Data, periksa, lalu Download CSV.</span></div></div>
+          <div class="flow-step"><b>3</b><div><strong>Import &amp; cek</strong><span>Tab Sortir Foto: Import dari CSV, lalu Cek Kecocokan &amp; Preview Foto.</span></div></div>
+          <div class="flow-step"><b>4</b><div><strong>Proses</strong><span>Pilih petugas, isi PIN, pilih Copy atau Move, lalu Proses Sekarang.</span></div></div>
+        </div>
+      </section>
+      <section class="panduan-pane" data-p="generator">
+        <ol class="panduan-list">
+          <li>Isi <b>Prefix kode</b> (misal <code>ZAD4</code>). Prefix otomatis ditambahkan ke kode yang hanya berupa angka.</li>
+          <li>Tempel data ke kotak. Format per baris: <code>Nama [TAB] Kode awal, Kode akhir</code>.</li>
+          <li>Klik <b>Baca Data</b>. Semua baris dimulai sebagai mode <b>RANGE</b> (2 kode: awal dan akhir).</li>
+          <li>Ubah baris tertentu ke <b>LIST</b> bila fotonya terpisah-pisah (banyak kode dipisah koma).</li>
+          <li>Perhatikan kolom <b>Keterangan</b>, perbaiki baris yang merah atau oranye.</li>
+          <li>Klik <b>Download CSV</b> dan pilih lokasi simpan.</li>
+        </ol>
+      </section>
+      <section class="panduan-pane" data-p="sortir">
+        <ol class="panduan-list">
+          <li><b>Pilih Folder:</b> folder sumber (foto asli) dan folder tujuan (hasil sortir).</li>
+          <li><b>Daftar Sortir:</b> Import dari CSV, atau Tambah Manual. Kamera bisa dipilih dari daftar atau <b>Other</b> untuk kode sendiri.</li>
+          <li><b>Cek Kecocokan &amp; Preview Foto:</b> lihat thumbnail, hilangkan centang foto yang salah, lalu Simpan Perubahan.</li>
+          <li><b>Proses:</b> pilih nama petugas dan PIN 6 digit. <b>Copy</b> menjaga file asli, <b>Move</b> memindahkannya.</li>
+          <li>Menu <b>⋮</b> di tiap baris untuk Edit atau Hapus data.</li>
+        </ol>
+      </section>
+      <section class="panduan-pane" data-p="ket">
+        <div class="legend">
+          <div><span class="ket ket-ok">✓ Wajar</span><p>Kode terbaca baik dan tidak bertabrakan dengan baris lain.</p></div>
+          <div><span class="ket ket-warn">⚠ Overlap / ganda</span><p>Rentang kode bertabrakan dengan baris lain, nama ganda, atau rentang terlalu panjang. Cek dulu, tetap bisa disimpan.</p></div>
+          <div><span class="ket ket-error">✖ Janggal</span><p>Kode awal lebih besar dari akhir, RANGE bukan 2 kode, format kode salah, atau kode kosong. Sebaiknya diperbaiki.</p></div>
+        </div>
+      </section>
+      <section class="panduan-pane" data-p="tips">
+        <div class="keys">
+          <div><kbd>Ctrl</kbd><kbd>1</kbd><span>Generator CSV</span></div>
+          <div><kbd>Ctrl</kbd><kbd>2</kbd><span>Sortir Foto</span></div>
+          <div><kbd>Ctrl</kbd><kbd>O</kbd><span>Import dari CSV</span></div>
+          <div><kbd>Ctrl</kbd><kbd>S</kbd><span>Simpan daftar sebagai CSV</span></div>
+          <div><kbd>F11</kbd><span>Layar penuh</span></div>
+          <div><kbd>Esc</kbd><span>Tutup menu</span></div>
+        </div>
+        <p class="panduan-tip">Tip: ganti tema lewat <b>Tampilan &gt; Tema Desain</b>. Pilihan tema diingat untuk sesi berikutnya.</p>
+      </section>
+    </div>
+    <div class="modal-actions"><button class="btn btn-primary" onclick="tutupPanduan()">Mengerti</button></div>
   </div>
 </div>
 

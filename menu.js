@@ -24,16 +24,31 @@ function menuAksi(aksi) {
     case "simpan": pindahTab("sortir"); simpanCsv(); break;
     case "fullscreen": apiSiap(() => window.pywebview.api.toggle_fullscreen()); break;
     case "keluar": apiSiap(() => window.pywebview.api.keluar()); break;
-    case "panduan":
-      tampilkanModalInfo("Panduan Singkat",
-        "1) Tab Generator CSV: tempel data dari Google Sheets, isi prefix, Baca Data, lalu Download CSV (muncul dialog untuk memilih lokasi simpan). " +
-        "2) Tab Sortir Foto: pilih folder sumber & tujuan, Import dari CSV, Cek Kecocokan, isi petugas & PIN, lalu Proses Sekarang.", "sukses");
-      break;
+    case "panduan": bukaPanduan(); break;
     case "tentang":
-      tampilkanModalInfo("Sortir Foto App v1.0.0", "Developed by Fathi Nurfaizi", "sukses");
+      tampilkanModalInfo("Sortir Foto App v2.1", "Developed by Fathi Nurfaizi", "sukses");
       break;
   }
 }
+
+function posisiThumbPanduan() {
+  const aktif = document.querySelector("#panduanSeg .seg-btn.active");
+  const th = document.getElementById("panduanThumb");
+  if (!aktif || !th) return;
+  th.style.width = aktif.offsetWidth + "px";
+  th.style.transform = `translateX(${aktif.offsetLeft}px)`;
+}
+function panduanTab(p) {
+  document.querySelectorAll("#panduanSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.p === p));
+  document.querySelectorAll(".panduan-pane").forEach(s => s.classList.toggle("active", s.dataset.p === p));
+  posisiThumbPanduan();
+}
+function bukaPanduan() {
+  document.getElementById("modalPanduan").classList.add("open");
+  panduanTab("alur");
+  requestAnimationFrame(posisiThumbPanduan);
+}
+function tutupPanduan() { document.getElementById("modalPanduan").classList.remove("open"); }
 
 (function initMenu() {
   const menus = Array.from(document.querySelectorAll(".menu"));
@@ -52,7 +67,7 @@ function menuAksi(aksi) {
   });
   document.addEventListener("click", tutupMenu);
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") tutupMenu();
+    if (ev.key === "Escape") { tutupMenu(); tutupPanduan(); }
     if (ev.key === "F11") { ev.preventDefault(); menuAksi("fullscreen"); return; }
     if (!ev.ctrlKey) return;
     const k = ev.key.toLowerCase();

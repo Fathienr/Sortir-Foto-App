@@ -1,0 +1,1 @@
+[2026-12-20 23:25:34] Petugas: FATIH | Aksi: COPY | Total file: 9 | Jumlah folder: 1 | Sumber: /Users/macbookpro/Documents/Photoshoot | Tujuan: /Users/macbookpro/Downloads

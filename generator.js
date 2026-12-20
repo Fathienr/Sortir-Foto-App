@@ -1,13 +1,40 @@
 /* Generator CSV - data diproses lokal di browser */
 let generatorRows = [];
 
-function pindahTab(tab) {
-  const gen = tab === "generator";
-  document.getElementById("halamanGenerator").style.display = gen ? "block" : "none";
-  document.getElementById("halamanSortir").style.display = gen ? "none" : "flex";
-  document.getElementById("tabGenerator").classList.toggle("active", gen);
-  document.getElementById("tabSortir").classList.toggle("active", !gen);
+let tabAktif = "generator";
+let tabToken = 0;
+function posisiIndikatorTab() {
+  const ind = document.getElementById("tabIndicator");
+  const btn = document.getElementById(tabAktif === "generator" ? "tabGenerator" : "tabSortir");
+  if (!ind || !btn) return;
+  ind.style.width = btn.offsetWidth + "px";
+  ind.style.transform = `translateX(${btn.offsetLeft}px)`;
 }
+function pindahTab(tab) {
+  if (tab === tabAktif) return;
+  const token = ++tabToken;
+  const arah = tab === "sortir" ? 1 : -1;
+  const idKeluar = tabAktif === "generator" ? "halamanGenerator" : "halamanSortir";
+  const idMasuk = tab === "generator" ? "halamanGenerator" : "halamanSortir";
+  const keluar = document.getElementById(idKeluar), masuk = document.getElementById(idMasuk);
+  const tampil = tab === "generator" ? "block" : "flex";
+  tabAktif = tab;
+  document.getElementById("tabGenerator").classList.toggle("active", tab === "generator");
+  document.getElementById("tabSortir").classList.toggle("active", tab === "sortir");
+  posisiIndikatorTab();
+  keluar.style.setProperty("--dir", arah);
+  masuk.style.setProperty("--dir", arah);
+  keluar.classList.remove("tab-in"); keluar.classList.add("tab-out");
+  setTimeout(() => {
+    if (token !== tabToken) return;
+    keluar.style.display = "none"; keluar.classList.remove("tab-out");
+    masuk.style.display = tampil;
+    masuk.classList.remove("tab-in"); void masuk.offsetWidth; masuk.classList.add("tab-in");
+    setTimeout(() => masuk.classList.remove("tab-in"), 520);
+  }, 150);
+}
+window.addEventListener("resize", posisiIndikatorTab);
+window.addEventListener("load", () => { posisiIndikatorTab(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(posisiIndikatorTab); });
 function setGeneratorNotice(msg, type="") {
   const el=document.getElementById("generatorNotice"); el.textContent=msg; el.className="generator-notice "+type;
 }
@@ -64,7 +91,7 @@ function renderGeneratorRows(){
       <td class="ket-cell">${ketBadgeHtml(ket[i])}</td>
       <td><button class="generator-delete" onclick="hapusGeneratorRow(${i})">Hapus</button></td>
     </tr>`).join("");
-  document.getElementById("generatorCount").textContent=`${generatorRows.length} siswa`+(nBermasalah?` · ${nBermasalah} baris perlu dicek`:" · semua kode wajar");
+  document.getElementById("generatorCount").textContent=`${generatorRows.length} data`+(nBermasalah?` · ${nBermasalah} baris perlu dicek`:" · semua kode wajar");
 }
 function ubahGenerator(i,k,v){generatorRows[i][k]=k==="mode"?v:v.trim();renderGeneratorRows();}
 function hapusGeneratorRow(i){generatorRows.splice(i,1);renderGeneratorRows();}
@@ -78,7 +105,7 @@ function downloadGeneratorCsv(){
   const nMasalah=analisaKode(generatorRows,document.getElementById("prefixKode").value.trim().toUpperCase()).filter(k=>k.level!=="ok").length;
   const catatan=nMasalah?` (${nMasalah} baris masih bertanda peringatan)`:"";
   if(window.pywebview&&window.pywebview.api&&window.pywebview.api.simpan_teks_dialog){
-    window.pywebview.api.simpan_teks_dialog("daftar_siswa.csv",csv).then(h=>{
+    window.pywebview.api.simpan_teks_dialog("daftar_sortir.csv",csv).then(h=>{
       if(!h||!h.ok) return setGeneratorNotice("Penyimpanan dibatalkan.","");
       setGeneratorNotice("CSV tersimpan di: "+h.path+catatan,"success");
     }).catch(e=>setGeneratorNotice("Gagal menyimpan CSV: "+e,"error"));
@@ -86,7 +113,7 @@ function downloadGeneratorCsv(){
   }
   // Fallback bila dibuka di browser biasa
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-  const a=document.createElement("a");a.href=url;a.download="daftar_siswa.csv";
+  const a=document.createElement("a");a.href=url;a.download="daftar_sortir.csv";
   document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   setGeneratorNotice("CSV berhasil diunduh. Silakan import ke menu Sortir Foto.","success");
 }

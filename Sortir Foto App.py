@@ -1,9 +1,9 @@
 """
 =====================================================================
-SORTIR FOTO BUKU TAHUNAN - versi tampilan modern (v2)
+SORTIR FOTO BUKU TAHUNAN - versi tampilan modern (v2.1)
 =====================================================================
 Aplikasi desktop dengan tampilan berbasis HTML/CSS (dibungkus pywebview)
-untuk mengelompokkan ribuan foto ke folder per-siswa.
+untuk mengelompokkan ribuan foto ke folder per-nama/folder.
 
 Cara jalankan: python sortir_foto_app.py
 (lihat README.md untuk cara install & membuat file .exe)
@@ -165,7 +165,7 @@ def format_pesan_laporan(status_ok, waktu_dt, nama_petugas, aksi, total, jumlah_
         f"{garis}\n"
         f"*Ringkasan*\n"
         f"• Total Foto Diproses : {total}\n"
-        f"• Jumlah Siswa : {jumlah_siswa}\n"
+        f"• Jumlah Folder : {jumlah_siswa}\n"
         f"{garis}\n"
         f"Folder Sumber `{folder_sumber}`\n"
         f"Folder Tujuan `{folder_tujuan}`\n"
@@ -352,7 +352,7 @@ class Api:
                     dialect.delimiter = ";"
                 reader = csv.DictReader(f, dialect=dialect)
                 for row in reader:
-                    nama = (row.get("nama_siswa") or "").strip()
+                    nama = (row.get("nama_siswa") or row.get("nama") or "").strip()
                     mode = (row.get("mode") or "").strip().lower()
                     input_str = (row.get("input") or "").strip()
                     if nama and mode in ("range", "list") and input_str:
@@ -389,7 +389,7 @@ class Api:
         return {"ok": True, "path": path}
 
     def simpan_csv(self, entries):
-        path = self._pilih_lokasi_simpan("daftar_siswa.csv")
+        path = self._pilih_lokasi_simpan("daftar_sortir.csv")
         if not path:
             return {"ok": False}
         with open(path, "w", newline="", encoding="utf-8-sig") as f:
@@ -549,7 +549,7 @@ class Api:
         waktu = waktu_dt.strftime("%Y-%m-%d %H:%M:%S")
         baris_riwayat = (
             f"[{waktu}] Petugas: {nama_petugas} | Aksi: {aksi.upper()} | "
-            f"Total file: {total} | Jumlah siswa: {len(entries)} | "
+            f"Total file: {total} | Jumlah folder: {len(entries)} | "
             f"Sumber: {folder_sumber} | Tujuan: {folder_tujuan}"
         )
         catat_riwayat(baris_riwayat)
